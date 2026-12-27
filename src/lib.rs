@@ -4,6 +4,7 @@
 
 pub mod model;
 pub mod parse;
+pub mod render;
 pub mod routes;
 
 /// Crate version reported by the CLI.
