@@ -1,0 +1,5 @@
+order	label	href	external
+1	Home	/	false
+2	Projects	/projects/	false
+3	Benchmarks	/benchmarks/	false
+4	GitHub	https://github.com/anuragmanoj	true
