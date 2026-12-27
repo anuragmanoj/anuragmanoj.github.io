@@ -4,9 +4,9 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use portfolio_ssg::model::{
-    validate_https_url, validate_internal_route, validate_relative_asset_path, validate_slug,
-    Asset, DomainError, Measurement, NavItem, Page, Project, Section, Site, SiteMeta, Study,
-    Visibility, MAX_SLUG_BYTES,
+    validate_https_url, validate_internal_route, validate_multiline, validate_relative_asset_path,
+    validate_single_line, validate_slug, Asset, DomainError, Measurement, NavItem, Page, Project,
+    Section, Site, SiteMeta, Study, Visibility, MAX_SLUG_BYTES,
 };
 
 fn fixture_path(name: &str) -> PathBuf {
@@ -53,6 +53,14 @@ fn slug_validation_enforces_ascii_grammar_and_length() {
 #[test]
 fn url_and_path_validators_reject_traversal_and_unsafe_schemes() {
     assert!(validate_https_url("u", "https://github.com/anuragmanoj").is_ok());
+    assert!(validate_https_url("u", "https://example.com?x=1").is_ok());
+    assert!(validate_https_url("u", "https://example.com/file..txt?next=%2Fdocs").is_ok());
+    assert!(validate_https_url("u", "https://-bad.example/path").is_err());
+    assert!(validate_https_url("u", "https://bad-.example/path").is_err());
+    assert!(validate_single_line("t", "bad\u{0085}text").is_err());
+    assert!(validate_single_line("t", "bad\u{2028}line").is_err());
+    assert!(validate_multiline("t", "ok\nline").is_ok());
+    assert!(validate_multiline("t", "bad\u{0085}line").is_err());
     assert!(validate_internal_route("r", "/").is_ok());
     assert!(validate_internal_route("r", "/projects/bittorrent-sim/").is_ok());
     assert!(validate_internal_route("r", "/benchmarks/#project-dart").is_ok());
@@ -272,4 +280,59 @@ fn cli_handles_help_version_and_invalid_flags() {
         .output()
         .expect("run missing val");
     assert_eq!(missing_val.status.code(), Some(2));
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_rejects_symlinks_and_canonical_output_aliases() {
+    use std::os::unix::fs::symlink;
+
+    let bin = env!("CARGO_BIN_EXE_portfolio-ssg");
+    let root = std::env::temp_dir().join(format!("portfolio-ssg-cli-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let real_input = root.join("content");
+    let nested = real_input.join("subdir");
+    let assets = root.join("assets");
+    std::fs::create_dir_all(&nested).expect("mkdir input");
+    std::fs::create_dir_all(&assets).expect("mkdir assets");
+
+    let link_dir = root.join("link");
+    symlink(&real_input, &link_dir).expect("symlink");
+
+    // Trailing slash on symlink directory
+    let trailing = format!("{}/", link_dir.display());
+    let res = Command::new(bin)
+        .args(["check", "--input", &trailing, "--assets"])
+        .arg(&assets)
+        .output()
+        .expect("run trailing symlink");
+    assert_eq!(res.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&res.stderr).contains("symlink"));
+
+    // Intermediate symlink component
+    let res2 = Command::new(bin)
+        .args(["check", "--input"])
+        .arg(link_dir.join("subdir"))
+        .arg("--assets")
+        .arg(&assets)
+        .output()
+        .expect("run intermediate symlink");
+    assert_eq!(res2.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&res2.stderr).contains("symlink"));
+
+    // Lexical dot-dot alias for input directory
+    let alias_out = real_input.join("..").join("content");
+    let res3 = Command::new(bin)
+        .args(["build", "--input"])
+        .arg(&real_input)
+        .arg("--assets")
+        .arg(&assets)
+        .arg("--output")
+        .arg(&alias_out)
+        .output()
+        .expect("run alias output");
+    assert_eq!(res3.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&res3.stderr).contains("alias"));
+
+    let _ = std::fs::remove_dir_all(&root);
 }

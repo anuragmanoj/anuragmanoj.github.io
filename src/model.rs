@@ -100,12 +100,15 @@ impl fmt::Display for DomainError {
 
 impl Error for DomainError {}
 
-/// Validates a non-empty single-line UTF-8 string free of ASCII control characters.
+/// Validates a non-empty single-line UTF-8 string free of control and line-separator characters.
 pub fn validate_single_line(field: &'static str, value: &str) -> Result<String, DomainError> {
     if value.trim().is_empty() {
         return Err(DomainError::EmptyField { field });
     }
-    if value.bytes().any(|b| b < 0x20 || b == 0x7F) {
+    if value
+        .chars()
+        .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    {
         return Err(DomainError::ControlCharacter { field });
     }
     Ok(value.to_string())
@@ -116,7 +119,7 @@ pub fn validate_multiline(field: &'static str, value: &str) -> Result<String, Do
     if value.trim().is_empty() {
         return Err(DomainError::EmptyField { field });
     }
-    if value.bytes().any(|b| (b < 0x20 && b != b'\n') || b == 0x7F) {
+    if value.chars().any(|c| c.is_control() && c != '\n') {
         return Err(DomainError::ControlCharacter { field });
     }
     Ok(value.to_string())
@@ -155,21 +158,38 @@ fn contains_encoded_traversal(s: &str) -> bool {
     lower.contains("%2e") || lower.contains("%2f") || lower.contains("%5c")
 }
 
+fn is_valid_dns_host(authority: &str) -> bool {
+    if authority.is_empty() || authority.len() > 253 || authority.contains('@') {
+        return false;
+    }
+    let labels: Vec<&str> = authority.split('.').collect();
+    if labels.len() < 2 {
+        return false;
+    }
+    labels.into_iter().all(|label| {
+        let bytes = label.as_bytes();
+        !bytes.is_empty()
+            && bytes.len() <= 63
+            && bytes[0].is_ascii_alphanumeric()
+            && bytes[bytes.len() - 1].is_ascii_alphanumeric()
+            && bytes
+                .iter()
+                .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+    })
+}
+
 /// Validates an external HTTPS destination URL offline.
 pub fn validate_https_url(field: &'static str, value: &str) -> Result<String, DomainError> {
     if value.is_empty() {
         return Err(DomainError::EmptyField { field });
     }
-    if value.bytes().any(|b| b <= 0x20 || b == 0x7F || b == b'\\') {
+    if value
+        .chars()
+        .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+    {
         return Err(DomainError::InvalidUrl {
             field,
             reason: "contains whitespace, control character, or backslash",
-        });
-    }
-    if contains_encoded_traversal(value) {
-        return Err(DomainError::InvalidUrl {
-            field,
-            reason: "contains encoded path traversal",
         });
     }
     let Some(rest) = value.strip_prefix("https://") else {
@@ -178,30 +198,28 @@ pub fn validate_https_url(field: &'static str, value: &str) -> Result<String, Do
             reason: "must use https:// scheme",
         });
     };
-    let (authority, path_part) = match rest.find('/') {
+    let (authority, remainder) = match rest.find(['/', '?', '#']) {
         Some(idx) => (&rest[..idx], &rest[idx..]),
         None => (rest, ""),
     };
-    if authority.is_empty()
-        || authority.contains('@')
-        || !authority.contains('.')
-        || authority.starts_with('.')
-        || authority.ends_with('.')
-        || authority.contains("..")
-        || !authority
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
-    {
+    if !is_valid_dns_host(authority) {
         return Err(DomainError::InvalidUrl {
             field,
             reason: "invalid HTTPS host authority",
         });
     }
-    let path_only = path_part.split(['?', '#']).next().unwrap_or("");
-    if path_only
-        .split('/')
-        .any(|seg| seg == "." || seg == ".." || seg.contains(".."))
-    {
+    let path_only = if remainder.starts_with('/') {
+        remainder.split(['?', '#']).next().unwrap_or("")
+    } else {
+        ""
+    };
+    if contains_encoded_traversal(path_only) {
+        return Err(DomainError::InvalidUrl {
+            field,
+            reason: "contains encoded path traversal",
+        });
+    }
+    if path_only.split('/').any(|seg| seg == "." || seg == "..") {
         return Err(DomainError::InvalidUrl {
             field,
             reason: "path contains dot-segment traversal",
