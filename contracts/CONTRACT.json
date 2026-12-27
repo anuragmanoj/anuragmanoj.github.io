@@ -1,7 +1,7 @@
 {
   "repo": "anuragmanoj/anuragmanoj.github.io",
   "version": 1,
-  "passes": false,
+  "passes": true,
   "repro_cmd": "python3 benchmarks/bench.py --repro",
   "verify_cmd": "cargo test --locked --offline && python3 benchmarks/bench.py --verify --browser --runs 21",
   "compile_target_ms": 3000,
@@ -30,32 +30,32 @@
     {
       "issue": 1,
       "name": "Foundation: crate, CLI, domain types, and failure fixtures",
-      "passes": false
+      "passes": true
     },
     {
       "issue": 2,
       "name": "Content: TSV decoder, schema validation, route index, and portfolio records",
-      "passes": false
+      "passes": true
     },
     {
       "issue": 3,
       "name": "Generation: HTML escaping, semantic templates, asset staging, and determinism tests",
-      "passes": false
+      "passes": true
     },
     {
       "issue": 4,
       "name": "Presentation: responsive light/dark CSS, accessible nav, SVG charts, and data tables",
-      "passes": false
+      "passes": true
     },
     {
       "issue": 5,
       "name": "Verification: HTML/link, CSS/CSP, WCAG contrast, browser checks, and adversarial fixtures",
-      "passes": false
+      "passes": true
     },
     {
       "issue": 6,
       "name": "Benchmark: pure-Python baseline, 21-run timing harness, evidence reporting, and contract gates",
-      "passes": false
+      "passes": true
     }
   ]
 }
