@@ -102,14 +102,25 @@ fn read_asset_bytes(assets_dir: &Path, asset_path: &str) -> Result<Vec<u8>, Outp
         }
     }
 
+    let leaf_meta = fs::symlink_metadata(&cur).map_err(|e| OutputError::Asset {
+        path: asset_path.to_string(),
+        detail: e.to_string(),
+    })?;
+    if !leaf_meta.file_type().is_file() {
+        return Err(OutputError::Asset {
+            path: asset_path.to_string(),
+            detail: "not a regular file".to_string(),
+        });
+    }
+
     let mut opts = OpenOptions::new();
     opts.read(true);
     #[cfg(target_os = "macos")]
-    opts.custom_flags(0x0100);
+    opts.custom_flags(0x0100 | 0x0004); // O_NOFOLLOW | O_NONBLOCK
     #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "x86")))]
-    opts.custom_flags(0o400_000);
+    opts.custom_flags(0o400_000 | 0o4000); // O_NOFOLLOW | O_NONBLOCK
     #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-    opts.custom_flags(0o100_000);
+    opts.custom_flags(0o100_000 | 0o4000); // O_NOFOLLOW | O_NONBLOCK
 
     let file = opts.open(&cur).map_err(|e| {
         if matches!(e.raw_os_error(), Some(40 | 62)) {
@@ -239,13 +250,24 @@ fn publish_staging(staging_dir: &Path, output_dir: &Path) -> Result<(), OutputEr
                 detail: e.to_string(),
             })?;
             if let Err(err) = fs::rename(staging_dir, output_dir) {
-                let _ = fs::rename(&backup, output_dir);
+                let rollback_detail = match fs::rename(&backup, output_dir) {
+                    Ok(()) => format!("{err} (previous output restored)"),
+                    Err(rb_err) => format!(
+                        "{err}; rollback from `{}` failed: {rb_err}",
+                        backup.display()
+                    ),
+                };
                 return Err(OutputError::Io {
                     context: "promoting staging directory to output",
-                    detail: err.to_string(),
+                    detail: rollback_detail,
                 });
             }
-            let _ = fs::remove_dir_all(&backup);
+            if let Err(cleanup_err) = fs::remove_dir_all(&backup) {
+                return Err(OutputError::Io {
+                    context: "removing previous output backup",
+                    detail: format!("backup retained at `{}`: {cleanup_err}", backup.display()),
+                });
+            }
             Ok(())
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => fs::rename(staging_dir, output_dir)

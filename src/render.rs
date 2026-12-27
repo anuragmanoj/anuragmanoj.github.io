@@ -51,13 +51,15 @@ pub fn escape_html(text: &str) -> String {
 
 /// Canonical deterministic formatter for finite nonnegative measurement values.
 pub fn format_metric_value(value: f64) -> String {
+    if !value.is_finite() || value <= 0.0 {
+        return "0".to_string();
+    }
     let raw = format!("{value:.4}");
     let trimmed = raw.trim_end_matches('0').trim_end_matches('.');
-    if trimmed.is_empty() || trimmed == "-0" {
-        "0".to_string()
-    } else {
-        trimmed.to_string()
+    if trimmed.is_empty() || trimmed == "0" || trimmed == "-0" {
+        return format!("{value:.2e}");
     }
+    trimmed.to_string()
 }
 
 struct PageBuilder<'a> {
@@ -118,7 +120,9 @@ impl<'a> PageBuilder<'a> {
         self.out
             .push_str("<nav aria-label=\"Primary\">\n<ul class=\"nav-list\">\n");
         for item in self.site.nav() {
-            self.push_link(item.href());
+            if !item.is_external() {
+                self.push_link(item.href());
+            }
             self.out.push_str("<li><a href=\"");
             push_escaped(&mut self.out, item.href());
             self.out.push('"');
@@ -408,7 +412,6 @@ fn render_project_detail(
     push_escaped(&mut b.out, project.category());
     b.out.push_str("</dd></div>\n");
     if let Some(url) = project.repo_url() {
-        b.push_link(url);
         b.out.push_str("<div><dt>Source</dt><dd><a href=\"");
         push_escaped(&mut b.out, url);
         b.out

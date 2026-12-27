@@ -47,9 +47,47 @@ fn html_escaping_and_metric_formatting_are_exact() {
     );
     assert_eq!(format_metric_value(0.0), "0");
     assert_eq!(format_metric_value(-0.0), "0");
+    assert_eq!(format_metric_value(0.00001), "1.00e-5");
     assert_eq!(format_metric_value(8.27), "8.27");
     assert_eq!(format_metric_value(126.4466), "126.4466");
     assert_eq!(format_metric_value(50.0), "50");
+}
+
+#[test]
+fn rendered_page_links_contain_only_internal_targets() {
+    let site = portfolio_ssg::parse::load_site(&repo_content_dir()).expect("load");
+    let index = portfolio_ssg::routes::RouteIndex::build(&site).expect("index");
+    let pages = portfolio_ssg::render::render_all_pages(&site, &index, &BTreeMap::new());
+    for page in &pages {
+        assert!(
+            page.links.iter().all(|l| !l.starts_with("https://")),
+            "external link leaked into internal links on {}",
+            page.route
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn build_site_rejects_fifo_asset_without_blocking() {
+    let root = std::env::temp_dir().join(format!("portfolio-ssg-gen-fifo-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let assets_dir = root.join("assets");
+    let out_dir = root.join("dist");
+    fs::create_dir_all(&assets_dir).expect("mkdir assets");
+    let fifo = assets_dir.join("site.css");
+    let status = Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .expect("run mkfifo");
+    assert!(status.success());
+
+    let err = build_site(&repo_content_dir(), &assets_dir, &out_dir)
+        .expect_err("FIFO asset must be rejected");
+    assert!(err.to_string().contains("not a regular file"));
+    assert!(!out_dir.exists(), "output must not be published on failure");
+
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]
