@@ -2,6 +2,8 @@
 
 //! Clean-room, zero-dependency static site generator for verified engineering portfolios.
 
+pub mod model;
+
 /// Crate version reported by the CLI.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
