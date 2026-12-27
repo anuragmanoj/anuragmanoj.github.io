@@ -206,9 +206,31 @@ fn run(cmd: Command) -> Result<String, String> {
         Command::Help => Ok(usage_text().to_string()),
         Command::Version => Ok(format!("portfolio-ssg {}", portfolio_ssg::VERSION)),
         Command::Check { input, assets } => {
-            ensure_dir_exists("input", &input)?;
-            ensure_dir_exists("assets", &assets)?;
-            Err("content parsing is not yet enabled in this milestone".into())
+            let input_canon = ensure_dir_exists("input", &input)?;
+            let assets_canon = ensure_dir_exists("assets", &assets)?;
+            let site = portfolio_ssg::parse::load_site(&input_canon).map_err(|e| e.to_string())?;
+            let index =
+                portfolio_ssg::routes::RouteIndex::build(&site).map_err(|e| e.to_string())?;
+            for asset in site.assets() {
+                let Some(rel) = asset.path().strip_prefix("assets/") else {
+                    return Err(format!(
+                        "asset path must start with assets/: {}",
+                        asset.path()
+                    ));
+                };
+                let full = assets_canon.join(rel);
+                check_no_symlinks("asset", &full)?;
+                if !full.is_file() {
+                    return Err(format!("missing declared asset file: {}", asset.path()));
+                }
+            }
+            Ok(format!(
+                "ok: {} projects, {} studies, {} measurements, {} routes",
+                site.projects().len(),
+                site.studies().len(),
+                site.measurements().len(),
+                index.entries().count()
+            ))
         }
         Command::Build {
             input,
