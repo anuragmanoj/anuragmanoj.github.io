@@ -3,7 +3,9 @@
 //! Clean-room, zero-dependency static site generator for verified engineering portfolios.
 
 pub mod model;
+pub mod output;
 pub mod parse;
+pub mod render;
 pub mod routes;
 
 /// Crate version reported by the CLI.

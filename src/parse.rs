@@ -343,14 +343,20 @@ fn open_regular_no_follow(path: &Path, filename: &str) -> Result<File, ParseErro
             file: filename.to_string(),
         });
     }
+    if !meta.file_type().is_file() {
+        return Err(ParseError::Io {
+            file: filename.to_string(),
+            detail: "path is not a regular file".to_string(),
+        });
+    }
     let mut opts = OpenOptions::new();
     opts.read(true);
     #[cfg(target_os = "macos")]
-    opts.custom_flags(0x0100);
+    opts.custom_flags(0x0100 | 0x0004); // O_NOFOLLOW | O_NONBLOCK
     #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "x86")))]
-    opts.custom_flags(0o400_000);
+    opts.custom_flags(0o400_000 | 0o4000); // O_NOFOLLOW | O_NONBLOCK
     #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-    opts.custom_flags(0o100_000);
+    opts.custom_flags(0o100_000 | 0o4000); // O_NOFOLLOW | O_NONBLOCK
 
     let file = opts.open(path).map_err(|e| {
         if matches!(e.raw_os_error(), Some(40 | 62)) {
