@@ -143,7 +143,7 @@ pub fn benchmark_speedup_series(site: &Site) -> Vec<&Measurement> {
         .collect()
 }
 
-/// Returns single-unit nonnegative measurements for a project study chart when max > 0.
+/// Returns single-unit nonnegative measurements for a project study chart when positive data exists in the chart window.
 pub fn study_chart_series<'a>(site: &'a Site, slug: &str) -> Vec<&'a Measurement> {
     let project_rows: Vec<&Measurement> = site
         .measurements()
@@ -156,9 +156,9 @@ pub fn study_chart_series<'a>(site: &'a Site, slug: &str) -> Vec<&'a Measurement
     let primary_unit = first.unit();
     let series: Vec<&Measurement> = project_rows
         .into_iter()
-        .filter(|m| m.unit() == primary_unit)
+        .filter(|m| m.unit() == primary_unit && m.value().is_finite() && m.value() >= 0.0)
         .collect();
-    if series.iter().any(|m| m.value() > 0.0) {
+    if series.iter().take(32).any(|m| m.value() > 0.0) {
         series
     } else {
         Vec::new()

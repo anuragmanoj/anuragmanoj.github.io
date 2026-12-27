@@ -647,11 +647,12 @@ fn render_route_entry(
                 .get(slug.as_str())
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            let chart = charts.get(slug.as_str());
+            let key = format!("study:{slug}");
+            let chart = charts.get(key.as_str());
             Some(render_study_detail(site, project, study, rows, chart))
         }
         RouteKind::Benchmarks => {
-            let overview = charts.get("benchmarks-speedup");
+            let overview = charts.get("overview:benchmarks-speedup");
             Some(render_benchmarks(
                 site,
                 study_map,

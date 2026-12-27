@@ -7,6 +7,7 @@ pub mod output;
 pub mod parse;
 pub mod render;
 pub mod routes;
+pub mod svg;
 
 /// Crate version reported by the CLI.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

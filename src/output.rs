@@ -22,6 +22,7 @@ use crate::model::validate_relative_asset_path;
 use crate::parse::{load_site, ParseError};
 use crate::render::{render_all_pages, ChartPlacement};
 use crate::routes::{RouteError, RouteIndex};
+use crate::svg::build_site_charts;
 
 /// Upper bound on any single static asset file copied into output (16 MiB).
 pub const MAX_ASSET_BYTES: u64 = 16 * 1024 * 1024;
@@ -286,9 +287,8 @@ fn normalize_no_trailing_slash(path: &Path) -> PathBuf {
     path.components().collect()
 }
 
-/// Builds, verifies, stages, and publishes the static site.
-pub fn build_site_with_charts(
-    content_dir: &Path,
+fn build_loaded_site(
+    site: &crate::model::Site,
     assets_dir: &Path,
     output_dir: &Path,
     charts: &BTreeMap<String, (ChartPlacement, String)>,
@@ -311,8 +311,7 @@ pub fn build_site_with_charts(
         });
     }
 
-    let site = load_site(content_dir)?;
-    let index = RouteIndex::build(&site)?;
+    let index = RouteIndex::build(site)?;
 
     for (placement, _) in charts.values() {
         let Some(rel) = placement.src.strip_prefix('/') else {
@@ -338,7 +337,7 @@ pub fn build_site_with_charts(
         .map(|(k, (placement, _))| (k.clone(), placement.clone()))
         .collect();
 
-    let pages = render_all_pages(&site, &index, &chart_meta);
+    let pages = render_all_pages(site, &index, &chart_meta);
 
     let mut page_links: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut page_fragments: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -398,11 +397,24 @@ pub fn build_site_with_charts(
     Ok(report)
 }
 
-/// Builds, verifies, stages, and publishes the static site without chart assets.
+/// Builds, verifies, stages, and publishes the static site with caller-supplied charts.
+pub fn build_site_with_charts(
+    content_dir: &Path,
+    assets_dir: &Path,
+    output_dir: &Path,
+    charts: &BTreeMap<String, (ChartPlacement, String)>,
+) -> Result<BuildReport, OutputError> {
+    let site = load_site(content_dir)?;
+    build_loaded_site(&site, assets_dir, output_dir, charts)
+}
+
+/// Builds, verifies, stages, and publishes the static site with generated SVG charts.
 pub fn build_site(
     content_dir: &Path,
     assets_dir: &Path,
     output_dir: &Path,
 ) -> Result<BuildReport, OutputError> {
-    build_site_with_charts(content_dir, assets_dir, output_dir, &BTreeMap::new())
+    let site = load_site(content_dir)?;
+    let charts = build_site_charts(&site);
+    build_loaded_site(&site, assets_dir, output_dir, &charts)
 }
