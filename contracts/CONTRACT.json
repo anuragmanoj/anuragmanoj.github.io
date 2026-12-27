@@ -1,0 +1,61 @@
+{
+  "repo": "anuragmanoj/anuragmanoj.github.io",
+  "version": 1,
+  "passes": false,
+  "repro_cmd": "python3 benchmarks/bench.py --repro",
+  "verify_cmd": "cargo test --locked --offline && python3 benchmarks/bench.py --verify --browser --runs 21",
+  "compile_target_ms": 3000,
+  "viewport_widths": [
+    390,
+    1280
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "warmups": 3,
+  "runs": 21,
+  "max_validation_errors": 0,
+  "require_identical_builds": true,
+  "require_baseline_parity": true,
+  "safety_invariants": [
+    "#![forbid(unsafe_code)] enforced on every crate root with empty [dependencies] and [dev-dependencies]",
+    "Strict meta CSP on every HTML page with zero JS, zero inline styles, zero inline handlers, and zero remote assets",
+    "All content treated as text; never interpolate raw HTML, CSS, or SVG from records",
+    "Reject symlinks, path traversal, absolute paths, output collisions, orphan pages, duplicate IDs, and unverified claims",
+    "WCAG 2.2 contrast >= 4.5 for normal text and >= 3.0 for large text and controls across light and dark themes",
+    "Byte-identical build repeatability and byte-identical parity between Rust and pure-Python stdlib generators"
+  ],
+  "milestones": [
+    {
+      "issue": 1,
+      "name": "Foundation: crate, CLI, domain types, and failure fixtures",
+      "passes": false
+    },
+    {
+      "issue": 2,
+      "name": "Content: TSV decoder, schema validation, route index, and portfolio records",
+      "passes": false
+    },
+    {
+      "issue": 3,
+      "name": "Generation: HTML escaping, semantic templates, asset staging, and determinism tests",
+      "passes": false
+    },
+    {
+      "issue": 4,
+      "name": "Presentation: responsive light/dark CSS, accessible nav, SVG charts, and data tables",
+      "passes": false
+    },
+    {
+      "issue": 5,
+      "name": "Verification: HTML/link, CSS/CSP, WCAG contrast, browser checks, and adversarial fixtures",
+      "passes": false
+    },
+    {
+      "issue": 6,
+      "name": "Benchmark: pure-Python baseline, 21-run timing harness, evidence reporting, and contract gates",
+      "passes": false
+    }
+  ]
+}
