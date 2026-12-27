@@ -249,7 +249,16 @@ fn run(cmd: Command) -> Result<String, String> {
                     "output directory must not alias or contain input or assets directories".into(),
                 );
             }
-            Err("site generation is not yet enabled in this milestone".into())
+            let report =
+                portfolio_ssg::output::build_site(&input_canon, &assets_canon, &output_canon)
+                    .map_err(|e| e.to_string())?;
+            Ok(format!(
+                "built: {} pages, {} assets, {} charts ({} bytes)",
+                report.pages_written,
+                report.assets_written,
+                report.charts_written,
+                report.total_bytes
+            ))
         }
     }
 }
