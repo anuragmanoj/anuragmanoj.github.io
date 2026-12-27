@@ -1,0 +1,10 @@
+
+-leading
+trailing-
+double--hyphen
+UpperCase
+under_score
+has space
+slash/path
+dot.slug
+non-ascii-é

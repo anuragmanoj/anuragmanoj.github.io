@@ -1,0 +1,12 @@
+//example.com/scheme-relative
+http://insecure.example.com/path
+javascript:alert(1)
+data:text/html,<script>alert(1)</script>
+https://example.com/../secret
+https://example.com/%2e%2e/secret
+https://user@example.com/path
+/projects/../../etc/passwd
+/projects/%2e%2e/secret
+/projects/foo\bar
+/projects/foo?query=1
+/projects/foo#Bad_Fragment
