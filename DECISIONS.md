@@ -31,3 +31,11 @@
 - **Summary:** Validate generated output with an independent Python `std` validator (`html.parser`, `xml.etree.ElementTree`, restricted CSS grammar, WCAG 2.2 contrast math, and browser checks) and benchmark against an independent pure-Python generator required to produce byte-identical outputs.
 - **Rationale:** Prevents self-grading bias and verifies both structural correctness and real end-to-end speedup across 10, 100, and 1,000 synthetic project workloads.
 - **Alternatives Considered:** Self-hosted Rust-only assertions without cross-implementation parity; rejected because single-implementation tests can share blind spots.
+
+## ADR-005: Bounded Static SVG Charts and Namespaced Chart Keys
+
+- **Status:** Accepted
+- **Date:** 2026-12-27
+- **Summary:** Cap static SVG bar charts at 32 bars (`MAX_CHART_BARS = 32`) with bounded label/title/value lengths, namespace chart keys (`overview:benchmarks-speedup` vs `study:{slug}`), and always accompany figures with complete HTML data tables.
+- **Rationale:** Keeps SVG dimensions strictly bounded even for 1,000-project workloads, prevents slug collisions with the overview chart, and ensures every data point remains accessible in semantic HTML tables without JavaScript.
+- **Alternatives Considered:** Unbounded SVG heights scaling linearly with project count; rejected because 1,000-bar SVGs exceed safe coordinate bounds and degrade layout usability.
