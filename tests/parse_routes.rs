@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use portfolio_ssg::model::{Asset, NavItem, Project, Site, SiteMeta, Visibility};
+use portfolio_ssg::model::{Asset, Measurement, NavItem, Project, Site, SiteMeta, Visibility};
 use portfolio_ssg::parse::{load_site, parse_tsv, ParseError};
 use portfolio_ssg::routes::{
     benchmark_speedup_series, study_chart_series, RouteError, RouteIndex, BENCHMARKS_CHART_ROUTE,
@@ -61,7 +61,7 @@ fn tsv_decoder_handles_valid_escapes_and_rejects_malformed_inputs() {
         Err(ParseError::HeaderMismatch { .. })
     ));
 
-    // Wrong column count rejected
+    // Wrong column count rejected immediately on excess tabs
     let bad_cols = "a\tb\n1\t2\t3\n";
     assert!(matches!(
         parse_tsv("cols.tsv", bad_cols, &["a", "b"]),
@@ -71,6 +71,128 @@ fn tsv_decoder_handles_valid_escapes_and_rejects_malformed_inputs() {
             found: 3,
             ..
         })
+    ));
+
+    // Delimiter-heavy adversarial input fails immediately at line 1 header check
+    let newlines = "\n".repeat(100_000);
+    assert!(matches!(
+        parse_tsv("nl.tsv", &newlines, &["a", "b"]),
+        Err(ParseError::HeaderMismatch { .. })
+    ));
+}
+
+#[test]
+fn load_site_rejects_underflowing_negative_zero_and_symlinked_tsv() {
+    let root = std::env::temp_dir().join(format!("portfolio-ssg-parse-neg-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).expect("mkdir");
+    for name in [
+        "site.tsv",
+        "nav.tsv",
+        "projects.tsv",
+        "studies.tsv",
+        "assets.tsv",
+    ] {
+        std::fs::copy(repo_content_dir().join(name), root.join(name)).expect("copy tsv");
+    }
+    std::fs::write(
+        root.join("measurements.tsv"),
+        "order\tid\tproject_slug\tmetric\tvalue\tunit\tworkload\tenvironment\tcommand\tevidence\n1\tm-neg\tbittorrent-sim\tUnderflow\t-1e-999\tx\tw\te\tc\tev\n",
+    )
+    .expect("write measurements");
+    assert!(matches!(
+        load_site(&root),
+        Err(ParseError::InvalidField { field: "value", .. })
+    ));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        std::fs::remove_file(root.join("measurements.tsv")).expect("rm");
+        symlink(
+            repo_content_dir().join("measurements.tsv"),
+            root.join("measurements.tsv"),
+        )
+        .expect("symlink");
+        assert!(matches!(
+            load_site(&root),
+            Err(ParseError::SymlinkRejected { .. })
+        ));
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn route_index_filters_zero_speedups_and_rejects_dir_file_collisions() {
+    let meta = SiteMeta::new(
+        "Site",
+        "Tagline",
+        "Author",
+        "Description",
+        "https://anuragmanoj.github.io",
+        "https://github.com/anuragmanoj",
+    )
+    .expect("meta");
+    let proj = Project::new(
+        1,
+        "alpha",
+        "Alpha",
+        "systems",
+        Visibility::Private,
+        "anuragmanoj/alpha",
+        "Summary",
+        "Desc",
+        None,
+    )
+    .expect("proj");
+    let m_pos =
+        Measurement::new(1, "m-pos", "alpha", "Fast", 4.0, "x", "w", "e", "c", "ev").expect("pos");
+    let m_zero = Measurement::new(2, "m-zero", "alpha", "Zero", 0.0, "x", "w", "e", "c", "ev")
+        .expect("zero");
+    let site = Site::new(
+        meta.clone(),
+        vec![NavItem::new(1, "Home", "/", false).expect("nav")],
+        vec![proj.clone()],
+        vec![],
+        vec![m_pos.clone(), m_zero],
+        vec![Asset::new("assets/site.css", "text/css", "CSS").expect("css")],
+    )
+    .expect("site");
+    let speedups = benchmark_speedup_series(&site);
+    assert_eq!(speedups.len(), 1);
+    assert_eq!(speedups[0].id(), "m-pos");
+
+    // File colliding with ancestor directory of generated chart (assets/charts vs assets/charts/benchmarks-speedup.svg)
+    let dir_conflict_after = Site::new(
+        meta.clone(),
+        vec![NavItem::new(1, "Home", "/", false).expect("nav")],
+        vec![proj.clone()],
+        vec![],
+        vec![m_pos],
+        vec![Asset::new("assets/charts", "text/css", "Bad dir collision").expect("asset")],
+    )
+    .expect("site");
+    assert!(matches!(
+        RouteIndex::build(&dir_conflict_after),
+        Err(RouteError::OutputCollision { .. })
+    ));
+
+    // File colliding before descendant path (assets/a vs assets/a/b.css)
+    let dir_conflict_before = Site::new(
+        meta,
+        vec![NavItem::new(1, "Home", "/", false).expect("nav")],
+        vec![proj],
+        vec![],
+        vec![],
+        vec![
+            Asset::new("assets/a", "text/css", "File").expect("a"),
+            Asset::new("assets/a/b.css", "text/css", "Child").expect("b"),
+        ],
+    )
+    .expect("site");
+    assert!(matches!(
+        RouteIndex::build(&dir_conflict_before),
+        Err(RouteError::OutputCollision { .. })
     ));
 }
 

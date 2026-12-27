@@ -137,19 +137,13 @@ pub fn study_chart_rel(slug: &str) -> String {
 
 /// Returns speedup measurements (`unit == "x"`, positive finite value) eligible for the overview chart.
 pub fn benchmark_speedup_series(site: &Site) -> Vec<&Measurement> {
-    let series: Vec<&Measurement> = site
-        .measurements()
+    site.measurements()
         .iter()
-        .filter(|m| m.unit() == "x")
-        .collect();
-    if series.iter().any(|m| m.value() > 0.0) {
-        series
-    } else {
-        Vec::new()
-    }
+        .filter(|m| m.unit() == "x" && m.value().is_finite() && m.value() > 0.0)
+        .collect()
 }
 
-/// Returns single-unit measurements for a project study chart when positive data exists.
+/// Returns single-unit nonnegative measurements for a project study chart when max > 0.
 pub fn study_chart_series<'a>(site: &'a Site, slug: &str) -> Vec<&'a Measurement> {
     let project_rows: Vec<&Measurement> = site
         .measurements()
@@ -176,6 +170,7 @@ pub fn study_chart_series<'a>(site: &'a Site, slug: &str) -> Vec<&'a Measurement
 pub struct RouteIndex {
     routes: BTreeMap<String, RouteEntry>,
     output_map: BTreeMap<String, String>,
+    dir_prefixes: BTreeMap<String, String>,
 }
 
 impl RouteIndex {
@@ -184,6 +179,7 @@ impl RouteIndex {
         let mut index = Self {
             routes: BTreeMap::new(),
             output_map: BTreeMap::new(),
+            dir_prefixes: BTreeMap::new(),
         };
 
         index.insert("/", "index.html", RouteKind::Home)?;
@@ -280,6 +276,37 @@ impl RouteIndex {
                 first_route: existing.clone(),
                 second_route: route.to_string(),
             });
+        }
+        // Reject file colliding with an existing ancestor directory prefix (e.g. `assets/charts` after `assets/charts/a.svg`).
+        if let Some(existing) = self.dir_prefixes.get(output_rel) {
+            return Err(RouteError::OutputCollision {
+                output_rel: output_rel.to_string(),
+                first_route: existing.clone(),
+                second_route: route.to_string(),
+            });
+        }
+        // Reject path whose ancestor directory collides with an existing file (e.g. `assets/charts/a.svg` after `assets/charts`).
+        let mut ancestors = Vec::new();
+        let mut cur = String::new();
+        let parts: Vec<&str> = output_rel.split('/').collect();
+        for part in &parts[..parts.len().saturating_sub(1)] {
+            if !cur.is_empty() {
+                cur.push('/');
+            }
+            cur.push_str(part);
+            if let Some(existing) = self.output_map.get(&cur) {
+                return Err(RouteError::OutputCollision {
+                    output_rel: output_rel.to_string(),
+                    first_route: existing.clone(),
+                    second_route: route.to_string(),
+                });
+            }
+            ancestors.push(cur.clone());
+        }
+        for anc in ancestors {
+            self.dir_prefixes
+                .entry(anc)
+                .or_insert_with(|| route.to_string());
         }
         self.output_map
             .insert(output_rel.to_string(), route.to_string());

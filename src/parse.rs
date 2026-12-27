@@ -4,8 +4,16 @@
 
 use std::error::Error;
 use std::fmt;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::Read;
+#[cfg(any(
+    target_os = "macos",
+    all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "x86", target_arch = "aarch64")
+    )
+))]
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 use crate::model::{
@@ -182,7 +190,39 @@ impl fmt::Display for ParseError {
 
 impl Error for ParseError {}
 
-/// Single-pass O(B) state machine decoding escaped UTF-8 TSV content.
+fn finalize_row(
+    file: &str,
+    line: usize,
+    fields: Vec<String>,
+    expected_headers: &[&str],
+    header_seen: &mut bool,
+    rows: &mut Vec<TsvRow>,
+) -> Result<(), ParseError> {
+    if !*header_seen {
+        let found_vec: Vec<&str> = fields.iter().map(String::as_str).collect();
+        if found_vec != expected_headers {
+            return Err(ParseError::HeaderMismatch {
+                file: file.to_string(),
+                expected: expected_headers.join("\\t"),
+                found: found_vec.join("\\t"),
+            });
+        }
+        *header_seen = true;
+        return Ok(());
+    }
+    if fields.len() != expected_headers.len() {
+        return Err(ParseError::ColumnCount {
+            file: file.to_string(),
+            line,
+            expected: expected_headers.len(),
+            found: fields.len(),
+        });
+    }
+    rows.push(TsvRow { line, fields });
+    Ok(())
+}
+
+/// Single-pass O(B) state machine decoding escaped UTF-8 TSV content with incremental schema checks.
 pub fn parse_tsv(
     file: &str,
     input: &str,
@@ -203,6 +243,7 @@ pub fn parse_tsv(
     let mut current_row: Vec<String> = Vec::with_capacity(expected_headers.len());
     let mut current_field = String::new();
     let mut in_escape = false;
+    let mut header_seen = false;
     let mut line: usize = 1;
     let mut row_has_data = false;
 
@@ -230,14 +271,27 @@ pub fn parse_tsv(
             }
             '\t' => {
                 current_row.push(std::mem::take(&mut current_field));
+                if header_seen && current_row.len() >= expected_headers.len() {
+                    return Err(ParseError::ColumnCount {
+                        file: file.to_string(),
+                        line,
+                        expected: expected_headers.len(),
+                        found: current_row.len() + 1,
+                    });
+                }
                 row_has_data = true;
             }
             '\n' => {
                 current_row.push(std::mem::take(&mut current_field));
-                rows.push(TsvRow {
+                let fields = std::mem::take(&mut current_row);
+                finalize_row(
+                    file,
                     line,
-                    fields: std::mem::take(&mut current_row),
-                });
+                    fields,
+                    expected_headers,
+                    &mut header_seen,
+                    &mut rows,
+                )?;
                 line += 1;
                 row_has_data = false;
             }
@@ -262,44 +316,25 @@ pub fn parse_tsv(
     }
     if row_has_data {
         current_row.push(current_field);
-        rows.push(TsvRow {
+        finalize_row(
+            file,
             line,
-            fields: current_row,
-        });
+            current_row,
+            expected_headers,
+            &mut header_seen,
+            &mut rows,
+        )?;
     }
-
-    let Some(header) = rows.first() else {
+    if !header_seen {
         return Err(ParseError::MissingHeader {
             file: file.to_string(),
         });
-    };
-    let expected_vec: Vec<&str> = expected_headers.to_vec();
-    let found_vec: Vec<&str> = header.fields.iter().map(String::as_str).collect();
-    if found_vec != expected_vec {
-        return Err(ParseError::HeaderMismatch {
-            file: file.to_string(),
-            expected: expected_headers.join("\\t"),
-            found: found_vec.join("\\t"),
-        });
     }
-
-    let data_rows: Vec<TsvRow> = rows.into_iter().skip(1).collect();
-    for row in &data_rows {
-        if row.fields.len() != expected_headers.len() {
-            return Err(ParseError::ColumnCount {
-                file: file.to_string(),
-                line: row.line,
-                expected: expected_headers.len(),
-                found: row.fields.len(),
-            });
-        }
-    }
-    Ok(data_rows)
+    Ok(rows)
 }
 
-fn read_tsv_file(content_dir: &Path, filename: &str) -> Result<String, ParseError> {
-    let path = content_dir.join(filename);
-    let meta = std::fs::symlink_metadata(&path).map_err(|e| ParseError::Io {
+fn open_regular_no_follow(path: &Path, filename: &str) -> Result<File, ParseError> {
+    let meta = std::fs::symlink_metadata(path).map_err(|e| ParseError::Io {
         file: filename.to_string(),
         detail: e.to_string(),
     })?;
@@ -308,16 +343,43 @@ fn read_tsv_file(content_dir: &Path, filename: &str) -> Result<String, ParseErro
             file: filename.to_string(),
         });
     }
-    if !meta.is_file() {
+    let mut opts = OpenOptions::new();
+    opts.read(true);
+    #[cfg(target_os = "macos")]
+    opts.custom_flags(0x0100);
+    #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "x86")))]
+    opts.custom_flags(0o400_000);
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    opts.custom_flags(0o100_000);
+
+    let file = opts.open(path).map_err(|e| {
+        if matches!(e.raw_os_error(), Some(40 | 62)) {
+            ParseError::SymlinkRejected {
+                file: filename.to_string(),
+            }
+        } else {
+            ParseError::Io {
+                file: filename.to_string(),
+                detail: e.to_string(),
+            }
+        }
+    })?;
+    let handle_meta = file.metadata().map_err(|e| ParseError::Io {
+        file: filename.to_string(),
+        detail: e.to_string(),
+    })?;
+    if !handle_meta.is_file() {
         return Err(ParseError::Io {
             file: filename.to_string(),
             detail: "path is not a regular file".to_string(),
         });
     }
-    let file = File::open(&path).map_err(|e| ParseError::Io {
-        file: filename.to_string(),
-        detail: e.to_string(),
-    })?;
+    Ok(file)
+}
+
+fn read_tsv_file(content_dir: &Path, filename: &str) -> Result<String, ParseError> {
+    let path = content_dir.join(filename);
+    let file = open_regular_no_follow(&path, filename)?;
     let mut buf = Vec::new();
     file.take(MAX_TSV_BYTES + 1)
         .read_to_end(&mut buf)
@@ -382,7 +444,12 @@ fn parse_f64_field(
     field: &'static str,
     raw: &str,
 ) -> Result<f64, ParseError> {
-    if raw.is_empty() || raw != raw.trim() || raw.starts_with('+') || !raw.is_ascii() {
+    if raw.is_empty()
+        || raw != raw.trim()
+        || raw.starts_with('+')
+        || raw.starts_with('-')
+        || !raw.is_ascii()
+    {
         return Err(ParseError::InvalidField {
             file: file.to_string(),
             line,
