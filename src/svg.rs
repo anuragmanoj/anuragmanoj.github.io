@@ -20,7 +20,9 @@ pub const MAX_CHART_BARS: usize = 32;
 const TOP_PAD: u32 = 56;
 const ROW_HEIGHT: u32 = 34;
 const BOTTOM_PAD: u32 = 24;
-const MAX_LABEL_CHARS: usize = 28;
+const MAX_TITLE_CHARS: usize = 60;
+const MAX_LABEL_CHARS: usize = 24;
+const MAX_VALUE_CHARS: usize = 14;
 
 /// Computed SVG chart output with exact pixel dimensions.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,12 +32,21 @@ pub struct GeneratedSvg {
     pub svg: String,
 }
 
-fn truncate_label(text: &str) -> String {
+pub const OVERVIEW_CHART_KEY: &str = "overview:benchmarks-speedup";
+
+/// Returns the namespaced chart map key for a project study chart.
+pub fn study_chart_key(slug: &str) -> String {
+    format!("study:{slug}")
+}
+
+fn truncate_text(text: &str, max_chars: usize) -> String {
     let count = text.chars().count();
-    if count <= MAX_LABEL_CHARS {
+    if count <= max_chars {
         text.to_string()
+    } else if max_chars <= 3 {
+        text.chars().take(max_chars).collect()
     } else {
-        let mut out: String = text.chars().take(MAX_LABEL_CHARS - 3).collect();
+        let mut out: String = text.chars().take(max_chars - 3).collect();
         out.push_str("...");
         out
     }
@@ -102,16 +113,18 @@ pub fn render_bar_chart(title: &str, desc: &str, rows: &[&Measurement]) -> Optio
     out.push_str(
         "<text x=\"16\" y=\"34\" fill=\"#0f172a\" font-family=\"system-ui, sans-serif\" font-size=\"16\" font-weight=\"700\">",
     );
-    push_escaped(&mut out, title);
+    let visible_title = truncate_text(title, MAX_TITLE_CHARS);
+    push_escaped(&mut out, &visible_title);
     out.push_str("</text>\n");
 
     for (idx, m) in slice.iter().enumerate() {
         let y = TOP_PAD + (idx as u32) * ROW_HEIGHT;
         let text_y = y + 16;
         let rect_y = y + 2;
-        let label = truncate_label(m.metric());
+        let label = truncate_text(m.metric(), MAX_LABEL_CHARS);
         let bar_w = compute_bar_width(m.value(), max_val);
-        let val_str = format_metric_value(m.value());
+        let raw_val = format!("{} {}", format_metric_value(m.value()), m.unit());
+        let val_label = truncate_text(&raw_val, MAX_VALUE_CHARS);
 
         out.push_str("<text x=\"16\" y=\"");
         out.push_str(&text_y.to_string());
@@ -134,9 +147,7 @@ pub fn render_bar_chart(title: &str, desc: &str, rows: &[&Measurement]) -> Optio
         out.push_str(
             "\" fill=\"#0f172a\" font-family=\"ui-monospace, monospace\" font-size=\"12\">",
         );
-        push_escaped(&mut out, &val_str);
-        out.push(' ');
-        push_escaped(&mut out, m.unit());
+        push_escaped(&mut out, &val_label);
         out.push_str("</text>\n");
     }
 
@@ -169,7 +180,7 @@ pub fn build_site_charts(site: &Site) -> BTreeMap<String, (ChartPlacement, Strin
                 )
             };
             charts.insert(
-                "benchmarks-speedup".to_string(),
+                OVERVIEW_CHART_KEY.to_string(),
                 (
                     ChartPlacement {
                         src: BENCHMARKS_CHART_ROUTE.to_string(),
@@ -195,7 +206,7 @@ pub fn build_site_charts(site: &Site) -> BTreeMap<String, (ChartPlacement, Strin
         }
         if let Some(gen) = render_bar_chart(fig_title, fig_caption, &series) {
             charts.insert(
-                study.project_slug().to_string(),
+                study_chart_key(study.project_slug()),
                 (
                     ChartPlacement {
                         src: study_chart_route(study.project_slug()),
