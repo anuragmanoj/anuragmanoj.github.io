@@ -70,6 +70,34 @@ class ParityTests(unittest.TestCase):
             ok, msg = bench_mod._compare_dirs(out_rs, out_py)
             self.assertTrue(ok, msg)
 
+    def test_compare_dirs_rejects_missing_and_empty_directories(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ssg-empty-") as td:
+            root = Path(td)
+            empty_a = root / "a"
+            empty_b = root / "b"
+            empty_a.mkdir()
+            empty_b.mkdir()
+            ok_empty, _ = bench_mod._compare_dirs(empty_a, empty_b)
+            self.assertFalse(ok_empty)
+            ok_missing, _ = bench_mod._compare_dirs(root / "missing1", root / "missing2")
+            self.assertFalse(ok_missing)
+
+    def test_pygen_rejects_crlf_bare_cr_underscore_float_and_invalid_bool(self) -> None:
+        with self.assertRaises(ValueError):
+            pygen_mod._parse_f64("1_000")
+        with self.assertRaises(ValueError):
+            pygen_mod._parse_bool("yes")
+        with tempfile.TemporaryDirectory(prefix="ssg-py-crlf-") as td:
+            p = Path(td) / "site.tsv"
+            p.write_bytes(b"a\tb\r\n1\t2\r\n")
+            raw = pygen_mod._read_regular_utf8(p)
+            with self.assertRaises(ValueError):
+                pygen_mod.parse_tsv("site.tsv", raw, ["a", "b"])
+            p.write_bytes(b"a\tb\r1\t2\r")
+            raw_cr = pygen_mod._read_regular_utf8(p)
+            with self.assertRaises(ValueError):
+                pygen_mod.parse_tsv("site.tsv", raw_cr, ["a", "b"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -58,8 +58,12 @@ def _cpu_description() -> str:
 
 
 def _compare_dirs(dir_a: Path, dir_b: Path) -> tuple[bool, str]:
+    if not dir_a.is_dir() or not dir_b.is_dir():
+        return False, "one or both output directories do not exist"
     files_a = sorted(p.relative_to(dir_a).as_posix() for p in dir_a.rglob("*") if p.is_file())
     files_b = sorted(p.relative_to(dir_b).as_posix() for p in dir_b.rglob("*") if p.is_file())
+    if not files_a or "index.html" not in files_a:
+        return False, "output directory is empty or missing index.html"
     if files_a != files_b:
         only_a = sorted(set(files_a) - set(files_b))[:5]
         only_b = sorted(set(files_b) - set(files_a))[:5]
@@ -175,17 +179,21 @@ def benchmark_workload(
 
 
 def run_adversarial_validator_check(base_dist: Path) -> bool:
-    """Confirms validate.py fails on a deliberately corrupted copy of the real site."""
+    """Confirms validate.py rejects an injected <script> element on a corrupted copy."""
     with tempfile.TemporaryDirectory(prefix="ssg-adv-") as td:
         corrupt = Path(td) / "dist"
         shutil.copytree(base_dist, corrupt)
         idx = corrupt / "index.html"
-        idx.write_text(
-            idx.read_text(encoding="utf-8").replace("</body>", "<script>alert(1)</script></body>"),
-            encoding="utf-8",
-        )
+        original = idx.read_text(encoding="utf-8")
+        mutated = original.replace("</body>", "<script>alert(1)</script></body>", 1)
+        if mutated == original:
+            return False
+        idx.write_text(mutated, encoding="utf-8")
         rep = validate_mod.validate_site(corrupt)
-        return not rep["ok"] and rep["error_count"] >= 1
+        return (
+            not rep["ok"]
+            and any("forbidden element <script>" in err for err in rep["errors"])
+        )
 
 
 def format_markdown_report(result: dict[str, Any]) -> str:
@@ -265,9 +273,14 @@ def main(argv: list[str] | None = None) -> int:
     # 1. Clean debug compile time across 3 fresh target dirs
     compile_res = measure_clean_compile(samples=3)
 
-    # 2. Precompile release binary (excluded from generator timings)
-    _run_checked(["cargo", "build", "--release", "--locked", "--offline"], cwd=REPO_ROOT)
-    rust_bin = REPO_ROOT / "target" / "release" / "portfolio-ssg"
+    # 2. Precompile release binary into an explicit target directory (immune to stale CARGO_TARGET_DIR)
+    env_target = os.environ.get("CARGO_TARGET_DIR")
+    target_dir = Path(env_target).resolve() if env_target else (REPO_ROOT / "target")
+    _run_checked(
+        ["cargo", "build", "--release", "--locked", "--offline", "--target-dir", str(target_dir)],
+        cwd=REPO_ROOT,
+    )
+    rust_bin = target_dir / "release" / "portfolio-ssg"
     if not rust_bin.is_file():
         raise RuntimeError(f"Expected release binary at {rust_bin}")
 

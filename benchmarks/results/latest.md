@@ -9,7 +9,7 @@
 
 ## Acceptance Gates
 
-- **Clean debug compile (3 fresh target dirs):** median `1364.732 ms` (target `< 3000.0 ms`, samples `[1459.925, 1364.732, 982.141]`) — `PASS`
+- **Clean debug compile (3 fresh target dirs):** median `1150.583 ms` (target `< 3000.0 ms`, samples `[1412.374, 1150.583, 1104.882]`) — `PASS`
 - **Repeated build determinism (real portfolio):** `PASS` (`44 files byte-identical`)
 - **Rust vs Python byte parity (real portfolio):** `PASS` (`44 files byte-identical`)
 - **Independent static validation (HTML/links/SVG/CSS/CSP/WCAG):** `29 pages, 1 css, 14 svg, 0 errors` — `PASS`
@@ -20,6 +20,6 @@
 
 | Projects | Files | Parity | Rust Median (ms) | Rust p95 (ms) | Python Median (ms) | Python p95 (ms) | Speedup (x) |
 |---:|---:|:---:|---:|---:|---:|---:|---:|
-| 10 | 35 | PASS | 11.306 | 12.390 | 48.352 | 50.889 | 4.28x |
-| 100 | 305 | PASS | 65.756 | 68.877 | 114.225 | 120.072 | 1.74x |
-| 1000 | 3005 | PASS | 648.291 | 668.827 | 814.297 | 869.148 | 1.26x |
+| 10 | 35 | PASS | 11.590 | 12.622 | 48.010 | 51.119 | 4.14x |
+| 100 | 305 | PASS | 62.963 | 66.351 | 113.062 | 118.343 | 1.80x |
+| 1000 | 3005 | PASS | 640.652 | 748.690 | 825.794 | 904.293 | 1.29x |

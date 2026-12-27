@@ -30,15 +30,15 @@ python3 benchmarks/bench.py --verify --browser --runs 21
 
 Measured on `Darwin-27.2.0-arm64` (`Apple M4 Max`, `rustc 1.96.0`, `Python 3.12.7`) — full raw samples in [benchmarks/results/latest.json](benchmarks/results/latest.json) and [benchmarks/results/latest.md](benchmarks/results/latest.md):
 
-- **Clean debug compile (`cargo build --locked --offline`, 3 fresh target dirs):** median `1364.732 ms` (target `< 3000 ms`)
+- **Clean debug compile (`cargo build --locked --offline`, 3 fresh target dirs):** median `1150.583 ms` (target `< 3000 ms`)
 - **Build determinism & Python baseline parity:** `44 files byte-identical` across repeated builds and cross-language generation
 - **Independent static validation (`benchmarks/validate.py`):** `29 pages, 1 css, 14 svg, 0 errors` (adversarial corruptions rejected)
 - **Real browser verification (`benchmarks/browser.py`):** `20 checks, 0 errors` across light/dark themes and `390px`/`1280px` viewports
 
 | Synthetic Projects | Generated Files | Byte Parity | Rust Median (ms) | Rust p95 (ms) | Python Median (ms) | Python p95 (ms) | Speedup |
 |---:|---:|:---:|---:|---:|---:|---:|---:|
-| 10 | 35 | PASS | 11.306 | 12.390 | 48.352 | 50.889 | 4.28x |
-| 100 | 305 | PASS | 65.756 | 68.877 | 114.225 | 120.072 | 1.74x |
-| 1000 | 3005 | PASS | 648.291 | 668.827 | 814.297 | 869.148 | 1.26x |
+| 10 | 35 | PASS | 11.590 | 12.622 | 48.010 | 51.119 | 4.14x |
+| 100 | 305 | PASS | 62.963 | 66.351 | 113.062 | 118.343 | 1.80x |
+| 1000 | 3005 | PASS | 640.652 | 748.690 | 825.794 | 904.293 | 1.29x |
 
 See [contracts/CONTRACT.json](contracts/CONTRACT.json) and [DECISIONS.md](DECISIONS.md) for frozen acceptance gates and architecture records.

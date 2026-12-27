@@ -249,7 +249,7 @@ def parse_tsv(filename: str, text: str, expected_headers: list[str]) -> list[lis
 def _read_regular_utf8(path: Path) -> str:
     if path.is_symlink() or not path.is_file():
         raise ValueError(f"invalid content file: {path}")
-    return path.read_text(encoding="utf-8")
+    return path.read_bytes().decode("utf-8")
 
 
 def _parse_u32(raw: str, name: str) -> int:
@@ -262,12 +262,20 @@ def _parse_u32(raw: str, name: str) -> int:
 
 
 def _parse_f64(raw: str) -> float:
-    if not raw or raw != raw.strip() or raw.startswith(("+", "-")) or not raw.isascii():
+    if not raw or raw != raw.strip() or raw.startswith(("+", "-")) or "_" in raw or not raw.isascii():
         raise ValueError(f"invalid float value: {raw!r}")
     val = float(raw)
     if not math.isfinite(val) or val < 0.0:
         raise ValueError(f"non-finite or negative value: {raw!r}")
     return 0.0 if val == 0.0 else val
+
+
+def _parse_bool(raw: str) -> bool:
+    if raw == "true":
+        return True
+    if raw == "false":
+        return False
+    raise ValueError(f"invalid bool value: {raw!r}")
 
 
 def _validate_slug(slug: str) -> str:
@@ -302,7 +310,7 @@ def load_site(content_dir: Path) -> tuple[
     if not n_rows:
         raise ValueError("nav.tsv must have at least 1 row")
     nav = [
-        NavItem(_parse_u32(r[0], "order"), r[1], r[2], r[3] == "true")
+        NavItem(_parse_u32(r[0], "order"), r[1], r[2], _parse_bool(r[3]))
         for r in n_rows
     ]
     nav.sort(key=lambda x: (x.order, x.href, x.label))
