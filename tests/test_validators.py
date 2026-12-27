@@ -182,6 +182,36 @@ class ValidatorSuiteTests(unittest.TestCase):
         self.assertFalse(rep4["ok"])
         self.assertTrue(any("forbidden active/external SVG tag <script>" in e for e in rep4["errors"]))
 
+    def test_rejects_omitted_head_close_backslash_url_unicode_digits_and_double_slash(self) -> None:
+        self.assertFalse(validate_mod.is_valid_internal_href("/foo//"))
+        self.assertFalse(validate_mod.is_valid_internal_href("/\\example.com/x"))
+
+        # CSP placed in <body> when </head> is omitted must fail
+        mut = self._clone_dist()
+        p = mut / "index.html"
+        h = p.read_text(encoding="utf-8")
+        csp_line = f'<meta http-equiv="Content-Security-Policy" content="{validate_mod.EXPECTED_CSP}">\n'
+        h = h.replace(csp_line, "").replace("</head>\n<body>\n", f"<body>\n{csp_line}")
+        p.write_text(h, encoding="utf-8")
+        rep = validate_mod.validate_site(mut)
+        self.assertFalse(rep["ok"])
+        self.assertTrue(any("CSP meta tag must be inside <head>" in e for e in rep["errors"]))
+
+        # Backslash subresource URL and Unicode superscript digit in <img> must fail without crashing
+        mut2 = self._clone_dist()
+        p2 = mut2 / "index.html"
+        p2.write_text(
+            p2.read_text(encoding="utf-8").replace(
+                "</main>",
+                '<img src="/\\example.com/evil.svg" alt="Bad" width="²" height="100"></main>',
+            ),
+            encoding="utf-8",
+        )
+        rep2 = validate_mod.validate_site(mut2)
+        self.assertFalse(rep2["ok"])
+        self.assertTrue(any("non-local or invalid <img" in e for e in rep2["errors"]))
+        self.assertTrue(any("positive ASCII numeric width" in e for e in rep2["errors"]))
+
     def test_missing_browser_infrastructure_fails_browser_gate(self) -> None:
         orig_which = shutil.which
         try:

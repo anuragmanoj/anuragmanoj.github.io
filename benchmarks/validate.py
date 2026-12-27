@@ -120,7 +120,9 @@ def is_valid_internal_href(href: str) -> bool:
     if "#" in href and not SLUG_RE.match(frag):
         return False
     if path != "/":
-        trimmed = path.strip("/")
+        trimmed = path[1:]
+        if trimmed.endswith("/"):
+            trimmed = trimmed[:-1]
         for seg in trimmed.split("/"):
             if not seg or seg in (".", ".."):
                 return False
@@ -188,6 +190,7 @@ class PageInspector(HTMLParser):
         elif t == "head":
             self.in_head = True
         elif t == "body":
+            self.in_head = False
             self.in_body = True
         elif t == "title":
             self.in_title = True
@@ -214,8 +217,8 @@ class PageInspector(HTMLParser):
                 self.resource_before_csp = True
             href = attr_map.get("href", "")
             rel = attr_map.get("rel", "").lower()
-            if not href.startswith("/") or href.startswith("//"):
-                self.errors.append(f"{self.rel_path}: non-local <link href={href!r}> forbidden")
+            if not href.startswith("/") or "#" in href or not is_valid_internal_href(href):
+                self.errors.append(f"{self.rel_path}: non-local or invalid <link href={href!r}> forbidden")
             else:
                 self.internal_links.append(href)
                 if "stylesheet" in rel.split():
@@ -227,15 +230,15 @@ class PageInspector(HTMLParser):
             alt = attr_map.get("alt", "")
             if not alt.strip():
                 self.errors.append(f"{self.rel_path}: <img> missing non-empty alt text")
-            if not src.startswith("/") or src.startswith("//"):
-                self.errors.append(f"{self.rel_path}: non-local <img src={src!r}> forbidden")
+            if not src.startswith("/") or "#" in src or not is_valid_internal_href(src):
+                self.errors.append(f"{self.rel_path}: non-local or invalid <img src={src!r}> forbidden")
             else:
                 self.image_srcs.append(src)
                 self.internal_links.append(src)
             for dim in ("width", "height"):
                 val = attr_map.get(dim, "")
-                if not val.isdigit() or int(val) <= 0:
-                    self.errors.append(f"{self.rel_path}: <img> missing positive numeric {dim}")
+                if not re.fullmatch(r"[0-9]{1,6}", val) or not val.strip("0"):
+                    self.errors.append(f"{self.rel_path}: <img> missing positive ASCII numeric {dim}")
         elif t in REQUIRED_LANDMARKS:
             self.landmarks.add(t)
         elif t in ("h1", "h2", "h3", "h4", "h5", "h6"):

@@ -129,8 +129,16 @@ def _run_with_chromedriver(
                 _webdriver_request(
                     drv_base,
                     "POST",
-                    f"/session/{session_id}/window/rect",
-                    {"width": width, "height": 844},
+                    f"/session/{session_id}/goog/cdp/execute",
+                    {
+                        "cmd": "Emulation.setDeviceMetricsOverride",
+                        "params": {
+                            "width": width,
+                            "height": 844,
+                            "deviceScaleFactor": 1,
+                            "mobile": width <= 480,
+                        },
+                    },
                 )
                 for route in routes:
                     _webdriver_request(
@@ -139,25 +147,40 @@ def _run_with_chromedriver(
                     metrics = _webdriver_request(
                         drv_base,
                         "POST",
-                        f"/session/{session_id}/execute/sync",
+                        f"/session/{session_id}/execute/async",
                         {
                             "script": """
-                                const root = document.documentElement;
-                                const bodyStyle = getComputedStyle(document.body);
+                                const done = arguments[arguments.length - 1];
                                 const imgs = Array.from(document.querySelectorAll('img'));
-                                const brokenImgs = imgs.filter(i => !i.complete || i.naturalWidth === 0).length;
-                                return {
-                                    scrollWidth: root.scrollWidth,
-                                    innerWidth: window.innerWidth,
-                                    bg: bodyStyle.backgroundColor,
-                                    brokenImgs: brokenImgs
-                                };
+                                const waits = imgs.map(img => {
+                                    img.loading = 'eager';
+                                    if (img.complete) return Promise.resolve();
+                                    return new Promise(res => {
+                                        img.addEventListener('load', res, { once: true });
+                                        img.addEventListener('error', res, { once: true });
+                                    });
+                                });
+                                Promise.all(waits).then(() => {
+                                    const root = document.documentElement;
+                                    const bodyStyle = getComputedStyle(document.body);
+                                    const brokenImgs = imgs.filter(i => !i.complete || i.naturalWidth === 0).length;
+                                    done({
+                                        scrollWidth: root.scrollWidth,
+                                        innerWidth: window.innerWidth,
+                                        bg: bodyStyle.backgroundColor,
+                                        brokenImgs: brokenImgs
+                                    });
+                                });
                             """,
                             "args": [],
                         },
                     )["value"]
-                    if route == "/" and width == viewports[0]:
+                    if route == routes[0] and width == viewports[0]:
                         theme_bg[theme] = metrics["bg"]
+                    if metrics["innerWidth"] != width:
+                        errors.append(
+                            f"{theme}@{width}px {route}: viewport innerWidth={metrics['innerWidth']} != {width}"
+                        )
                     if metrics["scrollWidth"] > metrics["innerWidth"]:
                         errors.append(
                             f"{theme}@{width}px {route}: horizontal overflow "
@@ -194,8 +217,17 @@ def _run_with_chromedriver(
                                 const r = el ? el.getBoundingClientRect() : null;
                                 const cs = el ? getComputedStyle(el) : null;
                                 return {
-                                    cls: el ? el.className : '',
-                                    visible: Boolean(r && r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0),
+                                    isSkipLink: Boolean(el && el.classList && el.classList.contains('skip-link')),
+                                    visible: Boolean(
+                                        r && cs &&
+                                        cs.display !== 'none' &&
+                                        cs.visibility === 'visible' &&
+                                        parseFloat(cs.opacity) > 0 &&
+                                        r.width > 0 && r.height > 0 &&
+                                        r.left >= 0 && r.top >= 0 &&
+                                        r.right <= window.innerWidth &&
+                                        r.bottom <= window.innerHeight
+                                    ),
                                     outlineStyle: cs ? cs.outlineStyle : 'none',
                                     outlineWidth: cs ? parseFloat(cs.outlineWidth) : 0
                                 };
@@ -203,7 +235,7 @@ def _run_with_chromedriver(
                             "args": [],
                         },
                     )["value"]
-                    if "skip-link" not in skip_state["cls"] or not skip_state["visible"]:
+                    if not skip_state["isSkipLink"] or not skip_state["visible"]:
                         errors.append(f"{theme}@{width}px {route}: first Tab did not reveal visible .skip-link")
                     if skip_state["outlineStyle"] == "none" or skip_state["outlineWidth"] < 2:
                         errors.append(f"{theme}@{width}px {route}: missing visible focus outline on skip-link")
@@ -315,10 +347,18 @@ def _run_with_playwright_chrome(
                                 errors.append(f"{theme}@{width}px {route}: HTTP load failed")
                                 continue
                             metrics = page.evaluate(
-                                """() => {
+                                """async () => {
+                                    const imgs = Array.from(document.querySelectorAll('img'));
+                                    await Promise.all(imgs.map(img => {
+                                        img.loading = 'eager';
+                                        if (img.complete) return Promise.resolve();
+                                        return new Promise(res => {
+                                            img.addEventListener('load', res, { once: true });
+                                            img.addEventListener('error', res, { once: true });
+                                        });
+                                    }));
                                     const root = document.documentElement;
                                     const bodyStyle = getComputedStyle(document.body);
-                                    const imgs = Array.from(document.querySelectorAll('img'));
                                     const brokenImgs = imgs.filter(i => !i.complete || i.naturalWidth === 0).length;
                                     return {
                                         scrollWidth: root.scrollWidth,
@@ -328,8 +368,12 @@ def _run_with_playwright_chrome(
                                     };
                                 }"""
                             )
-                            if route == "/" and width == viewports[0]:
+                            if route == routes[0] and width == viewports[0]:
                                 theme_bg[theme] = metrics["bg"]
+                            if metrics["innerWidth"] != width:
+                                errors.append(
+                                    f"{theme}@{width}px {route}: viewport innerWidth={metrics['innerWidth']} != {width}"
+                                )
                             if metrics["scrollWidth"] > metrics["innerWidth"]:
                                 errors.append(
                                     f"{theme}@{width}px {route}: horizontal overflow "
@@ -350,14 +394,23 @@ def _run_with_playwright_chrome(
                                     const r = el ? el.getBoundingClientRect() : null;
                                     const cs = el ? getComputedStyle(el) : null;
                                     return {
-                                        cls: el ? el.className : '',
-                                        visible: Boolean(r && r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0),
+                                        isSkipLink: Boolean(el && el.classList && el.classList.contains('skip-link')),
+                                        visible: Boolean(
+                                            r && cs &&
+                                            cs.display !== 'none' &&
+                                            cs.visibility === 'visible' &&
+                                            parseFloat(cs.opacity) > 0 &&
+                                            r.width > 0 && r.height > 0 &&
+                                            r.left >= 0 && r.top >= 0 &&
+                                            r.right <= window.innerWidth &&
+                                            r.bottom <= window.innerHeight
+                                        ),
                                         outlineStyle: cs ? cs.outlineStyle : 'none',
                                         outlineWidth: cs ? parseFloat(cs.outlineWidth) : 0
                                     };
                                 }"""
                             )
-                            if "skip-link" not in skip_state["cls"] or not skip_state["visible"]:
+                            if not skip_state["isSkipLink"] or not skip_state["visible"]:
                                 errors.append(
                                     f"{theme}@{width}px {route}: first Tab did not reveal visible .skip-link"
                                 )
