@@ -82,15 +82,32 @@ impl From<RouteError> for OutputError {
     }
 }
 
-fn read_asset_bytes(assets_dir: &Path, asset_path: &str) -> Result<Vec<u8>, OutputError> {
+/// Reads a validated static asset file under `assets_dir`, rejecting traversal, symlinks, and oversized files.
+pub fn read_asset_bytes(assets_dir: &Path, asset_path: &str) -> Result<Vec<u8>, OutputError> {
+    validate_relative_asset_path(asset_path).map_err(|e| OutputError::Asset {
+        path: asset_path.to_string(),
+        detail: e.to_string(),
+    })?;
     let Some(rel) = asset_path.strip_prefix("assets/") else {
         return Err(OutputError::Asset {
             path: asset_path.to_string(),
             detail: "must start with `assets/`".to_string(),
         });
     };
+    if rel.is_empty() {
+        return Err(OutputError::Asset {
+            path: asset_path.to_string(),
+            detail: "missing relative asset path".to_string(),
+        });
+    }
     let mut cur = assets_dir.to_path_buf();
     for seg in rel.split('/') {
+        if seg.is_empty() || seg == "." || seg == ".." || seg.contains('\\') {
+            return Err(OutputError::Asset {
+                path: asset_path.to_string(),
+                detail: "disallowed path segment in asset path".to_string(),
+            });
+        }
         cur.push(seg);
         let meta = fs::symlink_metadata(&cur).map_err(|e| OutputError::Asset {
             path: asset_path.to_string(),
@@ -196,6 +213,10 @@ fn create_staging_dir(output_dir: &Path) -> Result<PathBuf, OutputError> {
 }
 
 fn write_staged_file(staging_root: &Path, rel_path: &str, bytes: &[u8]) -> Result<(), OutputError> {
+    validate_relative_asset_path(rel_path).map_err(|e| OutputError::Io {
+        context: "validating staged output path",
+        detail: format!("{rel_path}: {e}"),
+    })?;
     let full = staging_root.join(rel_path);
     if let Some(parent) = full.parent() {
         fs::create_dir_all(parent).map_err(|e| OutputError::Io {

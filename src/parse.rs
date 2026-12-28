@@ -490,7 +490,8 @@ fn map_domain(file: &str, line: usize, err: DomainError) -> ParseError {
 
 /// Loads and validates all fixed-schema TSV files from `content_dir`.
 pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
-    let dir_meta = std::fs::symlink_metadata(content_dir).map_err(|e| ParseError::Io {
+    let content_clean: std::path::PathBuf = content_dir.components().collect();
+    let dir_meta = std::fs::symlink_metadata(&content_clean).map_err(|e| ParseError::Io {
         file: "content".to_string(),
         detail: e.to_string(),
     })?;
@@ -505,7 +506,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
             detail: "content path is not a directory".to_string(),
         });
     }
-    let site_raw = read_tsv_file(content_dir, "site.tsv")?;
+    let site_raw = read_tsv_file(&content_clean, "site.tsv")?;
     let site_rows = parse_tsv("site.tsv", &site_raw, SITE_HEADERS)?;
     if site_rows.len() != 1 {
         return Err(ParseError::RowCount {
@@ -525,7 +526,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
     )
     .map_err(|e| map_domain("site.tsv", sr.line, e))?;
 
-    let nav_raw = read_tsv_file(content_dir, "nav.tsv")?;
+    let nav_raw = read_tsv_file(&content_clean, "nav.tsv")?;
     let nav_rows = parse_tsv("nav.tsv", &nav_raw, NAV_HEADERS)?;
     if nav_rows.is_empty() {
         return Err(ParseError::RowCount {
@@ -544,7 +545,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
         );
     }
 
-    let proj_raw = read_tsv_file(content_dir, "projects.tsv")?;
+    let proj_raw = read_tsv_file(&content_clean, "projects.tsv")?;
     let proj_rows = parse_tsv("projects.tsv", &proj_raw, PROJECT_HEADERS)?;
     let mut projects = Vec::with_capacity(proj_rows.len());
     for row in &proj_rows {
@@ -572,7 +573,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
         );
     }
 
-    let study_raw = read_tsv_file(content_dir, "studies.tsv")?;
+    let study_raw = read_tsv_file(&content_clean, "studies.tsv")?;
     let study_rows = parse_tsv("studies.tsv", &study_raw, STUDY_HEADERS)?;
     let mut studies = Vec::with_capacity(study_rows.len());
     for row in &study_rows {
@@ -601,7 +602,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
         );
     }
 
-    let meas_raw = read_tsv_file(content_dir, "measurements.tsv")?;
+    let meas_raw = read_tsv_file(&content_clean, "measurements.tsv")?;
     let meas_rows = parse_tsv("measurements.tsv", &meas_raw, MEASUREMENT_HEADERS)?;
     let mut measurements = Vec::with_capacity(meas_rows.len());
     for row in &meas_rows {
@@ -624,7 +625,7 @@ pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
         );
     }
 
-    let asset_raw = read_tsv_file(content_dir, "assets.tsv")?;
+    let asset_raw = read_tsv_file(&content_clean, "assets.tsv")?;
     let asset_rows = parse_tsv("assets.tsv", &asset_raw, ASSET_HEADERS)?;
     let mut assets = Vec::with_capacity(asset_rows.len());
     for row in &asset_rows {
