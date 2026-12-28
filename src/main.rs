@@ -223,6 +223,15 @@ fn run(cmd: Command) -> Result<String, String> {
                 if !full.is_file() {
                     return Err(format!("missing declared asset file: {}", asset.path()));
                 }
+                let meta = std::fs::metadata(&full)
+                    .map_err(|e| format!("failed to inspect asset {}: {e}", asset.path()))?;
+                if meta.len() > portfolio_ssg::output::MAX_ASSET_BYTES {
+                    return Err(format!(
+                        "asset {} exceeds maximum size of {} bytes",
+                        asset.path(),
+                        portfolio_ssg::output::MAX_ASSET_BYTES
+                    ));
+                }
             }
             Ok(format!(
                 "ok: {} projects, {} studies, {} measurements, {} routes",
