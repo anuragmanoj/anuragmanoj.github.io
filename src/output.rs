@@ -84,6 +84,22 @@ impl From<RouteError> for OutputError {
 
 /// Reads a validated static asset file under `assets_dir`, rejecting traversal, symlinks, and oversized files.
 pub fn read_asset_bytes(assets_dir: &Path, asset_path: &str) -> Result<Vec<u8>, OutputError> {
+    let assets_clean = normalize_no_trailing_slash(assets_dir);
+    let root_meta = fs::symlink_metadata(&assets_clean).map_err(|e| OutputError::Asset {
+        path: asset_path.to_string(),
+        detail: e.to_string(),
+    })?;
+    if root_meta.file_type().is_symlink() {
+        return Err(OutputError::SymlinkRejected {
+            path: assets_clean.display().to_string(),
+        });
+    }
+    if !root_meta.is_dir() {
+        return Err(OutputError::Asset {
+            path: asset_path.to_string(),
+            detail: "assets root is not a directory".to_string(),
+        });
+    }
     validate_relative_asset_path(asset_path).map_err(|e| OutputError::Asset {
         path: asset_path.to_string(),
         detail: e.to_string(),
@@ -100,7 +116,7 @@ pub fn read_asset_bytes(assets_dir: &Path, asset_path: &str) -> Result<Vec<u8>, 
             detail: "missing relative asset path".to_string(),
         });
     }
-    let mut cur = assets_dir.to_path_buf();
+    let mut cur = assets_clean;
     for seg in rel.split('/') {
         if seg.is_empty() || seg == "." || seg == ".." || seg.contains('\\') {
             return Err(OutputError::Asset {

@@ -17,14 +17,19 @@ use portfolio_ssg::STRICT_META_CSP;
 static TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 fn temp_dir(tag: &str) -> PathBuf {
-    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "portfolio-ssg-adv-{tag}-{}-{seq}",
-        std::process::id()
-    ));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("create temp dir");
-    dir
+    for _ in 0..64 {
+        let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "portfolio-ssg-adv-{tag}-{}-{seq}",
+            std::process::id()
+        ));
+        match fs::create_dir(&dir) {
+            Ok(()) => return dir,
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => panic!("create temp dir {}: {err}", dir.display()),
+        }
+    }
+    panic!("failed to allocate unique temp dir for tag {tag}");
 }
 
 fn write_minimal_content(content_dir: &Path) {
@@ -105,6 +110,14 @@ fn path_traversal_and_symlink_rejection_boundaries() {
         let err = read_asset_bytes(&assets_dir, "assets/linked-dir/leak.css").unwrap_err();
         assert!(matches!(err, OutputError::SymlinkRejected { .. }));
 
+        let assets_link = root.join("assets-link");
+        symlink(&assets_dir, &assets_link).unwrap();
+        let err = read_asset_bytes(&assets_link, "assets/site.css").unwrap_err();
+        assert!(matches!(err, OutputError::SymlinkRejected { .. }));
+        let assets_link_slash = PathBuf::from(format!("{}/", assets_link.display()));
+        let err = read_asset_bytes(&assets_link_slash, "assets/site.css").unwrap_err();
+        assert!(matches!(err, OutputError::SymlinkRejected { .. }));
+
         let real_content = root.join("real-content");
         write_minimal_content(&real_content);
         let content_link = root.join("content-link");
@@ -114,6 +127,17 @@ fn path_traversal_and_symlink_rejection_boundaries() {
         assert!(
             matches!(err, ParseError::SymlinkRejected { .. }),
             "expected SymlinkRejected on trailing-slash symlink dir, got {err:?}"
+        );
+
+        let nested_parent = root.join("nested-real");
+        write_minimal_content(&nested_parent.join("content"));
+        let parent_link = root.join("parent-link");
+        symlink(&nested_parent, &parent_link).unwrap();
+        let intermediate = PathBuf::from(format!("{}/content/", parent_link.display()));
+        let err = load_site(&intermediate).unwrap_err();
+        assert!(
+            matches!(err, ParseError::SymlinkRejected { .. }),
+            "expected SymlinkRejected on intermediate symlink dir, got {err:?}"
         );
     }
 

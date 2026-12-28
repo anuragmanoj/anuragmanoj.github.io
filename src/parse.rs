@@ -488,9 +488,41 @@ fn map_domain(file: &str, line: usize, err: DomainError) -> ParseError {
     }
 }
 
+fn is_macos_root_alias(path: &Path) -> bool {
+    cfg!(target_os = "macos") && (path == Path::new("/tmp") || path == Path::new("/var"))
+}
+
+fn check_no_symlink_components(path: &Path) -> Result<(), ParseError> {
+    let mut cur = std::path::PathBuf::new();
+    for comp in path.components() {
+        cur.push(comp);
+        if matches!(
+            comp,
+            std::path::Component::RootDir
+                | std::path::Component::Prefix(_)
+                | std::path::Component::CurDir
+                | std::path::Component::ParentDir
+        ) || is_macos_root_alias(&cur)
+        {
+            continue;
+        }
+        let meta = std::fs::symlink_metadata(&cur).map_err(|e| ParseError::Io {
+            file: "content".to_string(),
+            detail: e.to_string(),
+        })?;
+        if meta.file_type().is_symlink() {
+            return Err(ParseError::SymlinkRejected {
+                file: "content".to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
 /// Loads and validates all fixed-schema TSV files from `content_dir`.
 pub fn load_site(content_dir: &Path) -> Result<Site, ParseError> {
     let content_clean: std::path::PathBuf = content_dir.components().collect();
+    check_no_symlink_components(&content_clean)?;
     let dir_meta = std::fs::symlink_metadata(&content_clean).map_err(|e| ParseError::Io {
         file: "content".to_string(),
         detail: e.to_string(),
