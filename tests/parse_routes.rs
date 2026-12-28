@@ -199,13 +199,18 @@ fn route_index_filters_zero_speedups_and_rejects_dir_file_collisions() {
 #[test]
 fn verified_portfolio_content_loads_and_indexes_cleanly() {
     let site = load_site(&repo_content_dir()).expect("load repo content");
-    assert_eq!(site.projects().len(), 13);
-    assert_eq!(site.studies().len(), 13);
-    assert_eq!(site.measurements().len(), 44);
-    assert!(site
-        .projects()
-        .iter()
-        .all(|p| p.visibility() == Visibility::Private && p.repo_url().is_none()));
+    assert_eq!(site.projects().len(), 14);
+    assert_eq!(site.studies().len(), 14);
+    assert_eq!(site.measurements().len(), 48);
+    assert!(site.projects().iter().all(|p| {
+        if p.slug() == "kalki-fl" {
+            p.visibility() == Visibility::Private && p.repo_url().is_none()
+        } else {
+            p.visibility() == Visibility::Public
+                && p.repo_url()
+                    .is_some_and(|u| u.starts_with("https://github.com/anuragmanoj/"))
+        }
+    }));
 
     let index = RouteIndex::build(&site).expect("build route index");
     assert!(index.get("/").is_some());

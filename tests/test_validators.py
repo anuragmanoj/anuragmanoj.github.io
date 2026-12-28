@@ -59,9 +59,9 @@ class ValidatorSuiteTests(unittest.TestCase):
     def test_generated_site_passes_all_static_validators(self) -> None:
         report = validate_mod.validate_site(self.base_dist)
         self.assertTrue(report["ok"], f"Unexpected errors: {report['errors']}")
-        self.assertEqual(report["html_pages"], 29)
+        self.assertEqual(report["html_pages"], 31)
         self.assertEqual(report["css_files"], 1)
-        self.assertEqual(report["svg_files"], 14)
+        self.assertEqual(report["svg_files"], 15)
         self.assertGreaterEqual(report["contrast"]["light"]["--text/--bg"], 4.5)
         self.assertGreaterEqual(report["contrast"]["dark"]["--text/--bg"], 4.5)
 

@@ -168,9 +168,9 @@ fn full_site_build_emits_responsive_css_svg_charts_and_data_tables() {
         &out,
     )
     .expect("build full site");
-    assert_eq!(report.pages_written, 29);
+    assert_eq!(report.pages_written, 31);
     assert_eq!(report.assets_written, 1);
-    assert_eq!(report.charts_written, 14); // 1 overview + 13 study charts
+    assert_eq!(report.charts_written, 15); // 1 overview + 14 study charts
 
     let css = fs::read_to_string(out.join("assets/site.css")).expect("read css");
     assert!(css.contains("prefers-color-scheme: dark"));

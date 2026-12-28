@@ -103,7 +103,7 @@ fn repeated_builds_are_byte_identical_and_enforce_security_invariants() {
     let r1 = build_site(&repo_content_dir(), &assets_dir, &out1).expect("build 1");
     let r2 = build_site(&repo_content_dir(), &assets_dir, &out2).expect("build 2");
     assert_eq!(r1, r2);
-    assert_eq!(r1.pages_written, 29); // /, /projects/, /benchmarks/, 13 projects, 13 studies
+    assert_eq!(r1.pages_written, 31); // /, /projects/, /benchmarks/, 14 projects, 14 studies
     assert_eq!(r1.assets_written, 1);
 
     let tree1 = collect_tree(&out1);
