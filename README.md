@@ -9,7 +9,7 @@ Clean-room, zero-dependency Rust 2021 (`#![forbid(unsafe_code)]`) static site ge
 - **Zero external crates:** Standard library only (`[dependencies]` and `[dev-dependencies]` empty), no build scripts, no procedural macros.
 - **Strict security baseline:** Every HTML page enforces a strict meta CSP (`default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`), zero JavaScript, zero inline styles, zero event handlers, and zero remote resources. Note: `frame-ancestors` requires an HTTP response header and is not enforced by meta CSP.
 - **Accessible by construction:** Semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), visible skip link, single `<h1>`, ordered headings, `:focus-visible`, `prefers-color-scheme` (light and dark), `prefers-reduced-motion`, responsive layout down to `390px`, WCAG 2.2 contrast >= 4.5 (normal text) / >= 3.0 (controls), and equivalent HTML data tables for every SVG chart.
-- **Evidence-only content:** All 13 portfolio projects and 44 measurements are backed by traceable commits and test suites; private staging repositories are labeled as private without false public links.
+- **Evidence-only content:** All 14 portfolio projects and 48 measurements are backed by traceable commits and test suites; public `anuragmanoj/*` repositories link directly to GitHub while private staging repositories (`mykalkiai/kalki-fl`) remain labeled private without public links.
 
 ## Quick Start
 
@@ -42,3 +42,7 @@ Measured on `Darwin-27.2.0-arm64` (`Apple M4 Max`, `rustc 1.96.0`, `Python 3.12.
 | 1000 | 3005 | PASS | 640.652 | 748.690 | 825.794 | 904.293 | 1.29x |
 
 See [contracts/CONTRACT.json](contracts/CONTRACT.json) and [DECISIONS.md](DECISIONS.md) for frozen acceptance gates and architecture records.
+
+## Deployment
+
+GitHub Pages builds and validates the site via `.github/workflows/pages.yml` (`portfolio-ssg check` -> `build` -> `benchmarks/validate.py dist`) before publishing to `https://anuragmanoj.github.io`.
