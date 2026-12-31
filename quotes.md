@@ -14,6 +14,12 @@ In English: … that nothing is obsolete.
 
 30 December 2026
 
+> … everyone has the right to live. Nature ने सबको दिया है Earth, मेरे को अकेले को थोड़ी दिया है। … I want to do good. I want to clean it up, I want it to be a heaven that I have envisioned to everyone there. … Me building Kalki is one of the ways … कि पूरी दुनिया समझे कि let's solve problems rather than creating it.
+
+In English: … Nature has given the Earth to everyone, not to me alone. … so that the whole world understands: let's solve problems rather than creating them.
+
+31 December 2026
+
 > I have been someone so fascinated, so in love with technology. … So I kept keeping all the technology … in a hope कि they serve me well. … But now it's the time. When I can serve them. कि हे भाई उठो, कल्कि बन गया है, कल्कि OS बन गया है, तुम सबके लिए है, स्क्रीन टूटा हुआ है, चलेगा।
 
 In English: … Hey brother, wake up, Kalki is here, Kalki OS is here, it is for all of you. The screen is broken? That will do.
