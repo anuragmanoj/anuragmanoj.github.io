@@ -1,0 +1,8 @@
+#surprise { position: fixed; inset: 0; z-index: 9999; background: #f9f8f2; transition: opacity .3s; }
+#surprise video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.quotes { max-width: 46rem; margin: 0 auto; }
+.quotes blockquote { margin: 3rem 0 .75rem; padding: 0 0 0 1.25rem; border-left: 4px solid #0366d6; color: #24292e; font-size: 1.35rem; line-height: 1.6; }
+.quotes blockquote p { margin: 0; }
+.quotes blockquote ~ p { margin: 0 0 .25rem; padding-left: calc(1.25rem + 4px); color: #586069; }
+.quotes .back { display: inline-block; padding: 12px 0; }
+@media (max-width: 480px) { .quotes blockquote { font-size: 1.15rem; } }

@@ -1,3 +1,5 @@
+<p align="right"><a href="https://anuragmanoj.github.io/quotes/"><kbd>Surprise</kbd></a></p>
+
 # anuragmanoj.github.io
 
 Clean-room, zero-dependency Rust 2021 (`#![forbid(unsafe_code)]`) static site generator and verified engineering portfolio hub.
