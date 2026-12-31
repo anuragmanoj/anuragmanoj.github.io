@@ -8,6 +8,13 @@ permalink: /quotes/
 
 Things I have said while building Kalki, in my own words. "…" marks where a line is shortened.
 
+<section id="kushagra" class="big">
+  <blockquote><p><mark>जो पानी से नहाता है वो वस्त्र बदलता है, जो पसीने से नहाता है वो वक्त बदलता है।</mark></p></blockquote>
+  <p class="who">Kushagra Gupta (कुशाग्र गुप्ता), South Delhi</p>
+  <p>In English: Whoever bathes in water changes their clothes; whoever bathes in sweat changes the times.</p>
+  <p>31 December 2026</p>
+</section>
+
 > Any piece of technology can be usable. I always thought of that कि कुछ भी obsolete नहीं है।
 
 In English: Any piece of technology can be usable. I always thought that nothing is obsolete.
@@ -40,7 +47,7 @@ In English: I have been someone so fascinated, so in love with technology. … S
 
 In English: What I am doing, I am doing to change the times.
 
-Said on hearing this line from Kushagra Gupta (कुशाग्र गुप्ता), South Delhi: "जो पानी से नहाता है वो वस्त्र बदलता है, जो पसीने से नहाता है वो वक्त बदलता है।" (Whoever bathes in water changes their clothes; whoever bathes in sweat changes the times.)
+Said on hearing Kushagra Gupta's line, at the top of this page.
 
 31 December 2026
 

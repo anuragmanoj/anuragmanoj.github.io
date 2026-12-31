@@ -6,3 +6,8 @@
 .quotes blockquote ~ p { margin: 0 0 .25rem; padding-left: calc(1.25rem + 4px); color: #586069; }
 .quotes .back { display: inline-block; padding: 12px 0; }
 @media (max-width: 480px) { .quotes blockquote { font-size: 1.15rem; } }
+.quotes .big { margin: 2rem 0 4rem; scroll-margin-top: 1rem; }
+.quotes .big blockquote { margin: 0 0 1.25rem; padding: 0; border: 0; font-size: clamp(2.2rem, 9vw, 3.75rem); font-weight: 700; line-height: 1.5; }
+.quotes .big mark { padding: 0 .15em; color: inherit; background: linear-gradient(transparent 12%, #ffe94d 12%, #ffe94d 90%, transparent 90%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.quotes .big blockquote ~ p { padding-left: 0; }
+.quotes .big .who { color: #24292e; font-size: 1.35rem; font-weight: 600; }
