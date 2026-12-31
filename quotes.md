@@ -54,6 +54,12 @@ In English: That is the vision, brother: that … even a 3-year-old child can ta
 
 29 December 2026
 
+> … I'm the laziest person … on the planet. Why I say that? मैंने चीज़ों को automate की, everything, so that I can be lazy. … What I'm doing right now, I've been doing this for my entire life. This is thrill for me. I like working a lot.
+
+In English: … I have automated things, everything, so that I can be lazy. …
+
+31 December 2026
+
 > जो भी चीज़ मेरे को करना है मैं कल्कि से करूँगा। नहीं है, बनाऊँगा।
 
 In English: Whatever I have to do, I will do it with Kalki. If it isn't there, I will build it.
