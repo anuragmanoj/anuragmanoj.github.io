@@ -36,6 +36,14 @@ In English: I have been someone so fascinated, so in love with technology. … S
 
 31 December 2026
 
+> जो मैं कर रहा हूँ वो वक्त बदलने के लिए कर रहा हूँ।
+
+In English: What I am doing, I am doing to change the times.
+
+Said on hearing this line from someone nearby: "जो पानी से नहाता है वो वस्त्र बदलता है, जो पसीने से नहाता है वो वक्त बदलता है।" (Whoever bathes in water changes their clothes; whoever bathes in sweat changes the times.)
+
+31 December 2026
+
 > … इतना अच्छा कोड कर पा रहा हूँ, तुमसे सिर्फ़ बात करके, … सबको ही ये हक होना चाहिए कि नहीं होना चाहिए, तुम बताओ?
 
 In English: … I am able to code this well, just by talking to you. … Should everyone have this right or not? You tell me.
