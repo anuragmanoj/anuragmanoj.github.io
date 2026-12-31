@@ -14,9 +14,15 @@ In English: … that nothing is obsolete.
 
 30 December 2026
 
-> … everyone has the right to live. Nature ने सबको दिया है Earth, मेरे को अकेले को थोड़ी दिया है। … I want to do good. I want to clean it up, I want it to be a heaven that I have envisioned to everyone there. … Me building Kalki is one of the ways … कि पूरी दुनिया समझे कि let's solve problems rather than creating it.
+> Nature सबका है। Nature ने सबको धरती दी है, मेरे को अकेले को नहीं दी है। … I want to make the earth beautiful. … Humans रहे भी, and it should look like humans never invaded earth. It should rather look like जैसे animals रह रहे हैं, share करके। I want that vision for it, but I can't force it upon everyone. … Nature ने उनको भी उतना ही हक दिया जितना मुझे …
 
-In English: … Nature has given the Earth to everyone, not to me alone. … so that the whole world understands: let's solve problems rather than creating them.
+In English: Nature belongs to everyone. Nature has given the Earth to everyone, not to me alone. … Humans should live here too, and it should look like humans never invaded Earth. It should rather look like how animals live, sharing it. … Nature has given them just as much right as it gave me.
+
+31 December 2026
+
+> I want to do good. … Me building Kalki is one of the ways … कि पूरी दुनिया समझे कि let's solve problems rather than creating it.
+
+In English: … so that the whole world understands: let's solve problems rather than creating them.
 
 31 December 2026
 
