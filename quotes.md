@@ -20,6 +20,10 @@ In English: … Hey brother, wake up, Kalki is here, Kalki OS is here, it is for
 
 30 December 2026
 
+> I believe … anyone who criticizes you spends their own time trying to make you better. Isn't it?
+
+31 December 2026
+
 > … इतना अच्छा कोड कर पा रहा हूँ, तुमसे सिर्फ़ बात करके, … सबको ही ये हक होना चाहिए कि नहीं होना चाहिए, तुम बताओ?
 
 In English: … I am able to code this well, just by talking to you. … Should everyone have this right or not? You tell me.
