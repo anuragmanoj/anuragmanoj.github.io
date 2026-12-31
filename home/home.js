@@ -1,43 +1,7 @@
 (function () {
   "use strict";
-  var EMAIL = "anuragpandey2796@gmail.com";
-  var DRAFTS = {
-    try: ["I want to try Kalki", "Hi Anurag, I saw your page and I'd like to try Kalki. What can it do for me today?"],
-    build: ["I want to help build Kalki", "Hi Anurag, I saw your page and I'd like to help build Kalki. Where could someone like me start?"],
-    hire: ["A role or project for you", "Hi Anurag, I saw your page. I have some work you may like, and I'd also love to hear about Kalki. When can we talk?"],
-    hello: ["Hello, and tell me about Kalki", "Hi Anurag, I just saw your page and wanted to say hello. So, what is Kalki?"]
-  };
-  var get = function (id) { return document.getElementById(id); };
   var still = matchMedia("(prefers-reduced-motion: reduce)");
   document.documentElement.classList.add("js");
-
-  // The email card: pick a topic, read the draft, decide. Nothing leaves the page by itself.
-  var status = get("status"), calm = status.textContent, draft;
-  function show(pick) {
-    draft = DRAFTS[pick];
-    get("subject").textContent = draft[0];
-    get("body").textContent = draft[1];
-    get("yes").href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(draft[0]) + "&body=" + encodeURIComponent(draft[1]);
-    status.textContent = calm;
-    document.querySelectorAll("[data-pick]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.pick === pick));
-    });
-  }
-  get("picks").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-pick]");
-    if (b) show(b.dataset.pick);
-  });
-  get("yes").addEventListener("click", function () {
-    status.textContent = "Your email app should open with the draft. If it doesn't, copy it instead.";
-  });
-  get("copy").addEventListener("click", function () {
-    navigator.clipboard.writeText("To: " + EMAIL + "\nSubject: " + draft[0] + "\n\n" + draft[1]).then(
-      function () { status.textContent = "Copied, with my email address on top."; },
-      function () { status.textContent = "Copying is blocked here. My address is " + EMAIL + "."; });
-  });
-  get("picks").hidden = false;
-  get("copy").hidden = !navigator.clipboard;
-  show("try");
 
   // The two bars grow when they come into view.
   var speed = document.querySelector(".speed");
