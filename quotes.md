@@ -10,25 +10,25 @@ Things I have said while building Kalki, in my own words. "…" marks where a li
 
 > Any piece of technology can be usable. I always thought of that कि कुछ भी obsolete नहीं है।
 
-In English: … that nothing is obsolete.
+In English: Any piece of technology can be usable. I always thought that nothing is obsolete.
 
 30 December 2026
 
 > Nature सबका है। Nature ने सबको धरती दी है, मेरे को अकेले को नहीं दी है। … I want to make the earth beautiful. … Humans रहे भी, and it should look like humans never invaded earth. It should rather look like जैसे animals रह रहे हैं, share करके। I want that vision for it, but I can't force it upon everyone. … Nature ने उनको भी उतना ही हक दिया जितना मुझे …
 
-In English: Nature belongs to everyone. Nature has given the Earth to everyone, not to me alone. … Humans should live here too, and it should look like humans never invaded Earth. It should rather look like how animals live, sharing it. … Nature has given them just as much right as it gave me.
+In English: Nature belongs to everyone. Nature has given the Earth to everyone, not to me alone. … I want to make the Earth beautiful. … Humans should live here too, and it should look like humans never invaded Earth. It should rather look like how animals live, sharing it. I want that vision for it, but I can't force it upon everyone. … Nature has given them just as much right as it gave me.
 
 31 December 2026
 
 > I want to do good. … Me building Kalki is one of the ways … कि पूरी दुनिया समझे कि let's solve problems rather than creating it.
 
-In English: … so that the whole world understands: let's solve problems rather than creating them.
+In English: I want to do good. … Me building Kalki is one of the ways … so that the whole world understands: let's solve problems rather than creating them.
 
 31 December 2026
 
 > I have been someone so fascinated, so in love with technology. … So I kept keeping all the technology … in a hope कि they serve me well. … But now it's the time. When I can serve them. कि हे भाई उठो, कल्कि बन गया है, कल्कि OS बन गया है, तुम सबके लिए है, स्क्रीन टूटा हुआ है, चलेगा।
 
-In English: … Hey brother, wake up, Kalki is here, Kalki OS is here, it is for all of you. The screen is broken? That will do.
+In English: I have been someone so fascinated, so in love with technology. … So I kept keeping all the technology … in the hope that they serve me well. … But now it's the time when I can serve them: hey brother, wake up, Kalki is here, Kalki OS is here, it is for all of you. The screen is broken? That will do.
 
 30 December 2026
 
@@ -56,7 +56,7 @@ In English: That is the vision, brother: that … even a 3-year-old child can ta
 
 > … I'm the laziest person … on the planet. Why I say that? मैंने चीज़ों को automate की, everything, so that I can be lazy. … What I'm doing right now, I've been doing this for my entire life. This is thrill for me. I like working a lot.
 
-In English: … I have automated things, everything, so that I can be lazy. …
+In English: … I'm the laziest person … on the planet. Why do I say that? I have automated things, everything, so that I can be lazy. … What I'm doing right now, I've been doing for my entire life. This is a thrill for me. I like working a lot.
 
 31 December 2026
 
